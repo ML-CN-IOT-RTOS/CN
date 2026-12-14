@@ -494,7 +494,7 @@ class Track2REST(ControllerBase):
         self.app = data['track2_app']
 
     def _json(self, obj):
-        return Response(content_type='application/json', body=json.dumps(obj))
+        return Response(content_type='application/json', charset='utf-8', body=json.dumps(obj).encode('utf-8'))
 
     @route('track', '/topology', methods=['GET'])
     def get_topology(self, req, **kwargs):
