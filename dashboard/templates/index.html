@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DDoS Detection Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- Main Container -->
+    <div class="dashboard">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>NETGUARD</h2>
+                <span>DDoS Protection</span>
+            </div>
+
+            <nav>
+                <a href="#overview" class="active">Overview</a>
+                <a href="#traffic">Traffic Monitoring</a>
+                <a href="#attacks">Attack Detection</a>
+                <a href="#blocked">Blocked Sources</a>
+                <a href="#network">Network Links</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span>Track 2 Project</span>
+                <small>Computer Networks</small>
+            </div>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Header -->
+            <header class="header">
+
+                <div>
+                    <h1>Network Overview</h1>
+                    <p>Real-time DDoS detection and mitigation monitoring</p>
+                </div>
+
+                <div class="system-status">
+                    <span class="status-dot"></span>
+                    <span>System Online</span>
+                </div>
+
+            </header>
+
+             <div class="demo-banner">
+                 DEMO MODE — Displaying simulated network data
+                </div>
+
+            <!-- Overview Cards -->
+            <section class="stats-grid" id="overview">
+
+                <div class="stat-card">
+                    <span>Network Status</span>
+                    <h2 id="network-status">Normal</h2>
+                    <small>Current network condition</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Active Attacks</span>
+                    <h2 id="active-attacks">0</h2>
+                    <small>Detected attacks</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Blocked Sources</span>
+                    <h2 id="blocked-count">0</h2>
+                    <small>Blocked IP addresses</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Detection Status</span>
+                    <h2 id="detection-status">Enabled</h2>
+                    <small>ML detection system</small>
+                </div>
+
+            </section>
+
+
+            <!-- Traffic Monitoring -->
+            <section class="content-section" id="traffic">
+
+                <div class="section-header">
+                    <h2>Traffic Monitoring</h2>
+                    <span>Live Network Traffic</span>
+                </div>
+
+             <div class="chart-container" id="traffic-chart">
+
+             <canvas id="trafficCanvas"></canvas>
+
+             </div>
+
+             </section>
+
+
+            <!-- Attack Detection -->
+            <section class="content-section" id="attacks">
+
+                <div class="section-header">
+                    <h2>Attack Detection</h2>
+                    <span>Detection Information</span>
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="features-table">
+                            <tr>
+                                <td colspan="2">Waiting for data...</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- Blocked Sources -->
+            <section class="content-section" id="blocked">
+
+                <div class="section-header">
+                    <h2>Blocked Sources</h2>
+                    <span>Mitigation Results</span>
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>IP Address</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="blocked-table">
+                            <tr>
+                                <td colspan="2">No blocked sources</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- Network Links -->
+            <section class="content-section" id="network">
+
+                <div class="section-header">
+                    <h2>Network Links</h2>
+                    <span>Link Utilization</span>
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Utilization</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="links-table">
+                            <tr>
+                                <td colspan="3">Waiting for data...</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- JavaScript Files -->
+    <script src="{{ url_for('static', filename='js/mockData.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+
+</html>
