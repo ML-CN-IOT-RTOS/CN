@@ -69,6 +69,7 @@ class Track2Controller(app_manager.RyuApp):
         self.next_meter_id = 10
         self.detection_enabled = DETECTION_ENABLED
         self.mitigation_enabled = MITIGATION_ENABLED
+        self.rate_limit_pps = RATE_LIMIT_PPS
         self.stats = {'rounds': 0, 'alarm_rounds': 0}  # used by E3 (false-positive rate)
         self.model = None
         self.scaler = None
@@ -242,7 +243,7 @@ class Track2Controller(app_manager.RyuApp):
             if hop is None:
                 continue
             match = hop.ofproto_parser.OFPMatch(eth_type=ether_types.ETH_TYPE_IP,
-                                        ipv4_src=ip.src, ipv4_dst=ip.dst)
+                                                ipv4_src=ip.src, ipv4_dst=ip.dst)
             self._add_flow(hop, ROUTE_PRIORITY, match,
                            [hop.ofproto_parser.OFPActionOutput(out_port)])
         if first_out_port is not None:  # forward the first packet itself
@@ -434,28 +435,74 @@ class Track2Controller(app_manager.RyuApp):
         ofproto, parser = dp.ofproto, dp.ofproto_parser
         match = parser.OFPMatch(eth_type=ether_types.ETH_TYPE_IP,
                                 ipv4_src=src_ip, ipv4_dst=VICTIM_IP)
-        if RATE_LIMIT_PPS > 0:  # soft mitigation with a meter
+        if self.rate_limit_pps > 0:  # Rate Limiting
             out_port = self._port_toward(dpid, VICTIM_IP)
+
             if out_port is None:
                 return
+
             meter_id = self.next_meter_id
             self.next_meter_id += 1
-            bands = [parser.OFPMeterBandDrop(rate=RATE_LIMIT_PPS,
-                                             burst_size=RATE_LIMIT_PPS * 2)]
-            dp.send_msg(parser.OFPMeterMod(datapath=dp, command=ofproto.OFPMC_ADD,
-                                           flags=ofproto.OFPMF_PKTPS,
-                                           meter_id=meter_id, bands=bands))
-            inst = [parser.OFPInstructionMeter(meter_id=meter_id),
-                    parser.OFPInstructionActions(ofproto.OFPIT_APPLY_ACTIONS,
-                                                 [parser.OFPActionOutput(out_port)])]
-            self._add_flow(dp, MITIGATION_PRIORITY, match, instructions=inst)
-            self.blocked[src_ip] = {'dpid': dpid, 'meter_id': meter_id}
-            self.logger.warning('Rate-limited %s at s%d (meter %d, %d pps)',
-                                src_ip, dpid, meter_id, RATE_LIMIT_PPS)
-        else:  # hard mitigation: drop rule (empty instructions)
-            self._add_flow(dp, MITIGATION_PRIORITY, match, instructions=[])
-            self.blocked[src_ip] = {'dpid': dpid, 'meter_id': None}
-            self.logger.warning('Blocked %s at ingress switch s%d', src_ip, dpid)
+
+            bands = [
+                parser.OFPMeterBandDrop(
+                    rate=self.rate_limit_pps,
+                    burst_size=self.rate_limit_pps * 2
+                )
+            ]
+
+            dp.send_msg(
+                parser.OFPMeterMod(
+                    datapath=dp,
+                    command=ofproto.OFPMC_ADD,
+                    flags=ofproto.OFPMF_PKTPS,
+                    meter_id=meter_id,
+                    bands=bands
+                )
+            )
+
+            inst = [
+                parser.OFPInstructionMeter(meter_id=meter_id),
+                parser.OFPInstructionActions(
+                    ofproto.OFPIT_APPLY_ACTIONS,
+                    [parser.OFPActionOutput(out_port)]
+                )
+            ]
+
+            self._add_flow(
+                dp,
+                MITIGATION_PRIORITY,
+                match,
+                instructions=inst
+            )
+
+            self.blocked[src_ip] = {
+                'dpid': dpid,
+                'meter_id': meter_id
+            }
+
+            self.logger.warning(
+                'Rate-limited %s at s%d (meter %d, %d pps)',
+                src_ip, dpid, meter_id, self.rate_limit_pps
+            )
+
+        else:  # Hard Drop
+            self._add_flow(
+                dp,
+                MITIGATION_PRIORITY,
+                match,
+                instructions=[]
+            )
+
+            self.blocked[src_ip] = {
+                'dpid': dpid,
+                'meter_id': None
+            }
+
+            self.logger.warning(
+                'Blocked %s at ingress switch s%d',
+                src_ip, dpid
+            )
 
     def _port_toward(self, dpid, dst_ip):
         dst = self.ip_loc.get(dst_ip)
@@ -528,18 +575,50 @@ class Track2REST(ControllerBase):
 
     @route('track2', '/attack', methods=['GET'])
     def get_attack(self, req, **kwargs):
-        return self._json({'attack': self.app.attack,
-                           'stats': self.app.stats,
-                           'blocked_sources': sorted(self.app.blocked.keys()),
-                           'detection_enabled': self.app.detection_enabled,
-                           'mitigation_enabled': self.app.mitigation_enabled})
+        return self._json({
+            'attack': self.app.attack,
+            'stats': self.app.stats,
+            'blocked_sources': sorted(self.app.blocked.keys()),
+            'detection_enabled': self.app.detection_enabled,
+            'mitigation_enabled': self.app.mitigation_enabled,
+            'rate_limit_pps': self.app.rate_limit_pps,
+            'mitigation_mode': (
+                'rate_limit' if self.app.rate_limit_pps > 0 else 'drop'
+            )
+        })
 
     @route('track2', '/config', methods=['POST'])
     def post_config(self, req, **kwargs):
-        body = json.loads(req.body)
-        if 'detection_enabled' in body:
-            self.app.detection_enabled = bool(body['detection_enabled'])
-        if 'mitigation_enabled' in body:
-            self.app.mitigation_enabled = bool(body['mitigation_enabled'])
-        return self._json({'detection_enabled': self.app.detection_enabled,
-                           'mitigation_enabled': self.app.mitigation_enabled})
+        try:
+            body = json.loads(req.body)
+
+            if 'detection_enabled' in body:
+                self.app.detection_enabled = bool(body['detection_enabled'])
+
+            if 'mitigation_enabled' in body:
+                self.app.mitigation_enabled = bool(body['mitigation_enabled'])
+
+            if 'rate_limit_pps' in body:
+                pps = body['rate_limit_pps']
+
+                if type(pps) is not int or pps < 0:
+                    return self._json({'error': 'Invalid rate_limit_pps'})
+
+                self.app._unblock_all()
+                self.app.rate_limit_pps = pps
+
+                if self.app.attack['active'] and self.app.mitigation_enabled:
+                    self.app._mitigate()
+
+            return self._json({
+                'success': True,
+                'detection_enabled': self.app.detection_enabled,
+                'mitigation_enabled': self.app.mitigation_enabled,
+                'rate_limit_pps': self.app.rate_limit_pps,
+                'mitigation_mode': (
+                    'rate_limit' if self.app.rate_limit_pps > 0 else 'drop'
+                )
+            })
+
+        except (ValueError, TypeError) as error:
+            return self._json({'error': str(error)})
