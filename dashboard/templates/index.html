@@ -29,6 +29,8 @@
                 <a href="#attacks">Attack Detection</a>
                 <a href="#blocked">Blocked Sources</a>
                 <a href="#network">Network Links</a>
+                <a href="#topology">Network Topology</a>
+                <a href="#mitigation">Mitigation Configuration</a>
             </nav>
 
             <div class="sidebar-footer">
@@ -51,15 +53,12 @@
                 </div>
 
                 <div class="system-status">
-                    <span class="status-dot"></span>
-                    <span>System Online</span>
+                    <span class="status-dot" id="controller-status-dot"></span>
+                    <span id="controller-status-text">Checking Controller...</span>
                 </div>
 
             </header>
 
-             <div class="demo-banner">
-                 DEMO MODE — Displaying simulated network data
-                </div>
 
             <!-- Overview Cards -->
             <section class="stats-grid" id="overview">
@@ -99,13 +98,11 @@
                     <span>Live Network Traffic</span>
                 </div>
 
-             <div class="chart-container" id="traffic-chart">
+                <div class="chart-container" id="traffic-chart">
+                    <canvas id="trafficCanvas"></canvas>
+                </div>
 
-             <canvas id="trafficCanvas"></canvas>
-
-             </div>
-
-             </section>
+            </section>
 
 
             <!-- Attack Detection -->
@@ -121,14 +118,20 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>Metric</th>
-                                <th>Value</th>
+                                <th>IP Address</th>
+                                <th>Packet Rate (pps)</th>
+                                <th>Byte Rate (B/s)</th>
+                                <th>Flow Count</th>
+                                <th>Packets / Flow</th>
+                                <th>Source IP Entropy</th>
+                                <th>Paired Flow Ratio</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
 
                         <tbody id="features-table">
                             <tr>
-                                <td colspan="2">Waiting for data...</td>
+                                <td colspan="8">Waiting for data...</td>
                             </tr>
                         </tbody>
 
@@ -200,6 +203,102 @@
                 </div>
 
             </section>
+            <!-- Mitigation Configuration -->
+            <section class="content-section" id="mitigation">
+
+                <div class="section-header">
+                    <h2>Mitigation Configuration</h2>
+                    <span>Configure DDoS Protection</span>
+                </div>
+
+                <div class="mitigation-grid">
+
+                    <!-- Detection Control -->
+                    <div class="config-card">
+
+                        <h3>Detection System</h3>
+
+                        <p>Enable or disable ML-based attack detection.</p>
+
+                        <label class="toggle-option">
+                            <span>Detection</span>
+                            <input type="checkbox" id="detection-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <!-- Mitigation Control -->
+                    <div class="config-card">
+
+                        <h3>Mitigation System</h3>
+
+                        <p>Enable or disable automatic attack mitigation.</p>
+
+                        <label class="toggle-option">
+                            <span>Mitigation</span>
+                            <input type="checkbox" id="mitigation-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <!-- Mitigation Mode -->
+                    <div class="config-card">
+
+                        <h3>Mitigation Mode</h3>
+
+                        <p>Choose how detected attack traffic is handled.</p>
+
+                        <label for="mitigation-mode">Protection Mode</label>
+
+                        <select id="mitigation-mode">
+                            <option value="drop">Hard Drop</option>
+                            <option value="rate_limit">Rate Limiting</option>
+                        </select>
+
+                        <div id="rate-limit-container" class="rate-limit-container">
+
+                            <label for="rate-limit">Rate Limit (PPS)</label>
+
+                            <input type="number" id="rate-limit" min="1" value="2000" placeholder="Enter PPS limit">
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="configuration-actions">
+
+                    <button id="apply-config" class="apply-button">
+                        Apply Configuration
+                    </button>
+
+                    <span id="config-message">
+                        Configuration has not been applied.
+                    </span>
+
+                </div>
+
+            </section>
+
+            <!-- Network Topology -->
+            <section class="content-section" id="topology">
+
+                <div class="section-header">
+                    <h2>Network Topology</h2>
+                    <span>Live Network Structure</span>
+                </div>
+
+                <div class="topology-container">
+                    <svg id="topologyCanvas"></svg>
+                </div>
+
+            </section>
 
         </main>
 
@@ -207,7 +306,7 @@
 
 
     <!-- JavaScript Files -->
-    <script src="{{ url_for('static', filename='js/mockData.js') }}"></script>
+
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
 </body>
