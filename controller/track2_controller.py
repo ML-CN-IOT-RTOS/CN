@@ -57,8 +57,10 @@ class Track2Controller(app_manager.RyuApp):
         self.port_prev = {}          # (dpid, port) -> (time, tx_bytes) from the previous round
         self.flow_prev = {}          # (src, dst) -> (time, packets, bytes) from the previous round
         self.link_util = {}          # (dpid_a, dpid_b) -> utilization 0..1
-        self.flow_rates = {}         # (src, dst) -> (pps, bps)
-        self.features = {}           # dst ip -> feature dict (R1)
+        self.flow_rates = {}         # Current traffic rates for detection
+        self.flow_display_cache = {} # Last observed flows for dashboard display
+        self.features = {}            # Current-round features used by ML detection
+        self.feature_display_cache = {}  # Last observed features retained for dashboard display
         self.round = {'time': None, 'ports': {}, 'flows': {}}  # statistics being collected
         self.round_no = 0            # increments once per finished round
         self.attack = {
@@ -319,17 +321,36 @@ class Track2Controller(app_manager.RyuApp):
 
     def _update_flow_rates(self, now):
         rates = {}
+
         for k, (p, b) in self.round['flows'].items():
             prev = self.flow_prev.get(k)
             self.flow_prev[k] = (now, p, b)
+
             if prev is None or now - prev[0] <= 0:
                 continue
+
             dt = now - prev[0]
             pps = max(0, p - prev[1]) / dt
             bps = max(0, b - prev[2]) * 8.0 / dt
+
             if pps > 0 or bps > 0:
                 rates[k] = (pps, bps)
+
+        # Current rates: used by detection and mitigation
         self.flow_rates = rates
+
+        # Save the latest active readings for dashboard display
+        for (src, dst), (pps, bps) in rates.items():
+            self.flow_display_cache[(src, dst)] = {
+                'src': src,
+                'dst': dst,
+                'pps': round(pps, 2),
+                'Mbps': round(bps / 1e6, 6),
+                'last_seen': now
+            }
+
+        # Retain the last observed flow readings for dashboard display.
+        # Detection and mitigation continue to use only self.flow_rates.
 
     # R1: features
     def _update_features(self, now):
@@ -357,6 +378,15 @@ class Track2Controller(app_manager.RyuApp):
                 'timestamp': now,
             }
         self.features = feats
+
+        # Keep the latest non-empty feature readings for dashboard display.
+        # The ML detector still reads self.features (current round) only.
+        for dst, values in feats.items():
+            self.feature_display_cache[dst] = {
+                **values,
+                'last_seen': now
+            }
+
         if self.detection_enabled:
             self._detect(now)
 
@@ -370,9 +400,10 @@ class Track2Controller(app_manager.RyuApp):
             self._register_clean(now)  # no traffic toward the victim this round
             return
         x = [[vec[name] for name in FEATURE_NAMES]]
-        try:
+        try:       
             xs = self.scaler.transform(x)
             pred = int(self.model.predict(xs)[0])
+            self.logger.info("ML PREDICTION: pred=%s, features=%s", pred, x)
             prob = float(self.model.predict_proba(xs)[0][1]) \
                 if hasattr(self.model, 'predict_proba') else 0.0
         except Exception as exc:
@@ -404,6 +435,9 @@ class Track2Controller(app_manager.RyuApp):
 
     # R5: mitigation
     def _mitigate(self):
+        if not self.mitigation_enabled:
+            return
+
         entries = [(src, pps) for (src, dst), (pps, _) in self.flow_rates.items()
                    if dst == VICTIM_IP]
         if not entries:
@@ -429,6 +463,9 @@ class Track2Controller(app_manager.RyuApp):
             self._block_source(loc[0], ip)
 
     def _block_source(self, dpid, src_ip):
+        if not self.mitigation_enabled or src_ip == VICTIM_IP:
+            return
+
         dp = self.datapaths.get(dpid)
         if dp is None:
             return
@@ -540,16 +577,20 @@ class Track2REST(ControllerBase):
         super().__init__(req, link, data, **config)
         self.app = data['track2_app']
 
-    def _json(self, obj):
-        return Response(content_type='application/json', charset='utf-8', body=json.dumps(obj).encode('utf-8'))
+    def _json(self, obj, status=200):
+        return Response(
+            status=status,
+            content_type='application/json',
+            charset='utf-8',
+            body=json.dumps(obj).encode('utf-8')
+        )
 
     @route('track', '/topology', methods=['GET'])
     def get_topology(self, req, **kwargs):
         hosts = [{'ip': ip, 'mac': self.app.ip_mac.get(ip),
                   'switch': 's%d' % loc[0], 'port': loc[1]}
                  for ip, loc in self.app.ip_loc.items()]
-        return self._json({'switches': ['s%d' % d for d in self.app.graph.nodes],
-                           'hosts': hosts})
+        return self._json({'switches': ['s%d' % d for d in self.app.graph.nodes], 'hosts': hosts})
 
     @route('track', '/links', methods=['GET'])
     def get_links(self, req, **kwargs):
@@ -559,14 +600,50 @@ class Track2REST(ControllerBase):
 
     @route('track', '/flows', methods=['GET'])
     def get_flows(self, req, **kwargs):
-        return self._json([{
-            'src': k[0], 'dst': k[1], 'pps': round(v[0], 2),
-            'Mbps': round(v[1] / 1e6, 3)}
-            for k, v in self.app.flow_rates.items()])
+        now = time.time()
+        result = []
+
+        for flow in self.app.flow_display_cache.values():
+            age = now - flow['last_seen']
+
+            if age <= POLL_INTERVAL * 1.5:
+                status = 'Active'
+            elif age <= 15:
+                status = 'Idle'
+            else:
+                status = 'Stale'
+
+            result.append({
+                'src': flow['src'],
+                'dst': flow['dst'],
+                'pps': flow['pps'] if status == 'Active' else 0,
+                'Mbps': flow['Mbps'] if status == 'Active' else 0,
+                'last_seen': flow['last_seen'],
+                'status': status
+            })
+
+        return self._json(result)
 
     @route('track', '/features', methods=['GET'])
     def get_features(self, req, **kwargs):
-        return self._json(self.app.features)
+        now = time.time()
+        result = {}
+
+        # Display the latest known feature values even when traffic becomes idle.
+        # These cached values are never passed to the ML detector.
+        for dst, values in self.app.feature_display_cache.items():
+            age = max(0.0, now - values['last_seen'])
+            status = (
+                'Active'
+                if age <= POLL_INTERVAL * 1.5
+                else 'Idle'
+            )
+            result[dst] = {
+                **values,
+                'status': status
+            }
+
+        return self._json(result)
 
     @route('track', '/round', methods=['GET'])
     def get_round(self, req, **kwargs):
@@ -589,36 +666,85 @@ class Track2REST(ControllerBase):
 
     @route('track2', '/config', methods=['POST'])
     def post_config(self, req, **kwargs):
+        """Validate and apply dashboard configuration atomically."""
         try:
-            body = json.loads(req.body)
+            body = json.loads(req.body or b'{}')
 
-            if 'detection_enabled' in body:
-                self.app.detection_enabled = bool(body['detection_enabled'])
+            if not isinstance(body, dict):
+                return self._json({
+                    'success': False,
+                    'message': 'Configuration must be a JSON object'
+                }, status=400)
 
-            if 'mitigation_enabled' in body:
-                self.app.mitigation_enabled = bool(body['mitigation_enabled'])
+            # Read proposed values without changing controller state.
+            detection_enabled = body.get(
+                'detection_enabled',
+                self.app.detection_enabled
+            )
+            mitigation_enabled = body.get(
+                'mitigation_enabled',
+                self.app.mitigation_enabled
+            )
+            rate_limit_pps = body.get(
+                'rate_limit_pps',
+                self.app.rate_limit_pps
+            )
 
-            if 'rate_limit_pps' in body:
-                pps = body['rate_limit_pps']
+            # Validate all fields before applying any changes.
+            if type(detection_enabled) is not bool:
+                return self._json({
+                    'success': False,
+                    'message': 'detection_enabled must be a boolean'
+                }, status=400)
 
-                if type(pps) is not int or pps < 0:
-                    return self._json({'error': 'Invalid rate_limit_pps'})
+            if type(mitigation_enabled) is not bool:
+                return self._json({
+                    'success': False,
+                    'message': 'mitigation_enabled must be a boolean'
+                }, status=400)
 
-                self.app._unblock_all()
-                self.app.rate_limit_pps = pps
+            if type(rate_limit_pps) is not int or rate_limit_pps < 0:
+                return self._json({
+                    'success': False,
+                    'message': 'rate_limit_pps must be a non-negative integer'
+                }, status=400)
 
-                if self.app.attack['active'] and self.app.mitigation_enabled:
-                    self.app._mitigate()
+            # Apply the validated settings.
+            self.app.detection_enabled = detection_enabled
+            self.app.mitigation_enabled = mitigation_enabled
+
+            # Remove rules created with the previous configuration.
+            self.app._unblock_all()
+            self.app.rate_limit_pps = rate_limit_pps
+
+            # If an attack is already active, immediately apply the new mode.
+            if self.app.attack['active'] and self.app.mitigation_enabled:
+                self.app._mitigate()
 
             return self._json({
                 'success': True,
+                'message': 'Configuration applied successfully',
                 'detection_enabled': self.app.detection_enabled,
                 'mitigation_enabled': self.app.mitigation_enabled,
                 'rate_limit_pps': self.app.rate_limit_pps,
                 'mitigation_mode': (
-                    'rate_limit' if self.app.rate_limit_pps > 0 else 'drop'
-                )
+                    'rate_limit'
+                    if self.app.rate_limit_pps > 0
+                    else 'drop'
+                ),
+                'blocked_sources': sorted(self.app.blocked.keys())
             })
 
         except (ValueError, TypeError) as error:
-            return self._json({'error': str(error)})
+            return self._json({
+                'success': False,
+                'message': str(error)
+            }, status=400)
+
+        except Exception as error:
+            self.logger.exception('Configuration update failed')
+            return self._json({
+                'success': False,
+                'message': 'Internal configuration error',
+                'error': str(error)
+            }, status=500)
