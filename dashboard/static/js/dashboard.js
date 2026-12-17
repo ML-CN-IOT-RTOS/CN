@@ -129,6 +129,49 @@ function updateBlockedSources(data) {
 }
 
 
+function updateNetworkLinks(links) {
+    const table = document.getElementById("links-table");
+    if (!table) return;
+
+    table.innerHTML = "";
+
+    if (!Array.isArray(links) || links.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.textContent = "No network links available";
+        row.appendChild(cell);
+        table.appendChild(row);
+        return;
+    }
+
+    links.forEach(link => {
+        const row = document.createElement("tr");
+
+        const sourceCell = document.createElement("td");
+        sourceCell.textContent = link.src ?? "—";
+
+        const destinationCell = document.createElement("td");
+        destinationCell.textContent = link.dst ?? "—";
+
+        const utilizationCell = document.createElement("td");
+        const rawUtilization = Number(link.utilization);
+        if (Number.isFinite(rawUtilization)) {
+            // The Ryu controller reports utilization as a fraction from 0 to 1.
+            const percentage = rawUtilization <= 1
+                ? rawUtilization * 100
+                : rawUtilization;
+            utilizationCell.textContent = percentage.toFixed(2) + "%";
+        } else {
+            utilizationCell.textContent = "—";
+        }
+
+        row.append(sourceCell, destinationCell, utilizationCell);
+        table.appendChild(row);
+    });
+}
+
+
 async function fetchLinksData() {
 
     try {
