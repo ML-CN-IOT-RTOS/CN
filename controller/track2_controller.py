@@ -14,6 +14,7 @@ from ryu.ofproto import ether as ether_types
 from ryu.lib.packet import arp, ethernet, ipv4, packet
 from ryu.ofproto import ofproto_v1_3
 from ryu.topology import event as topo_ev
+from controller.feature_math import normalized_packet_weighted_entropy
 
 # configuration
 VICTIM_IP = '10.0.0.100'         # protected server (R5 target)
@@ -32,6 +33,7 @@ ATTACK_COVERAGE = 0.95           # block the sources that together carry 95% of 
 MIN_SOURCE_SHARE = 0.05          # never block a source below 5% of victim traffic (protects normal clients)
 
 ROUTE_PRIORITY = 20              # per-flow routing rules
+ROUTE_COOKIE = 0x545241434B320001  # identifies only this application's route entries
 MITIGATION_PRIORITY = 100        # drop or meter rules (always win over routing)
 FEATURE_NAMES = [
     'packet_rate', 'byte_rate', 'flow_count',
@@ -103,8 +105,13 @@ class Track2Controller(app_manager.RyuApp):
         if actions:
             instructions = [parser.OFPInstructionActions(
                 ofproto.OFPIT_APPLY_ACTIONS, actions)]
+        # Routing entries expire after inactivity so stale paths do not persist forever.
+        idle_timeout = 30 if priority == ROUTE_PRIORITY else 0
+        cookie = ROUTE_COOKIE if priority == ROUTE_PRIORITY else 0
         mod = parser.OFPFlowMod(datapath=dp, priority=priority,
-                                match=match, instructions=instructions)
+                                match=match, instructions=instructions,
+                                idle_timeout=idle_timeout, hard_timeout=0,
+                                cookie=cookie)
         dp.send_msg(mod)
 
     def _packet_out(self, dp, in_port, out_port, data=None, buffer_id=None):
@@ -177,7 +184,23 @@ class Track2Controller(app_manager.RyuApp):
         self.adj.pop((b, a), None)
         self.peer.pop((a, pa), None)
         self.peer.pop((b, pb), None)
-        self.logger.warning('Link down: s%d - s%d', a, b)
+        # Existing path rules may still point at the failed link. Remove route
+        # entries; subsequent packets are re-learned over the updated graph.
+        for switch_dp in list(self.datapaths.values()):
+            ofp, parser = switch_dp.ofproto, switch_dp.ofproto_parser
+            switch_dp.send_msg(parser.OFPFlowMod(
+                datapath=switch_dp, table_id=ofp.OFPTT_ALL,
+                command=ofp.OFPFC_DELETE, out_port=ofp.OFPP_ANY,
+                out_group=ofp.OFPG_ANY, cookie=ROUTE_COOKIE,
+                cookie_mask=0xFFFFFFFFFFFFFFFF))
+        self.logger.warning('Link down: s%d - s%d; route rules flushed', a, b)
+
+    @set_ev_cls(ofp_event.EventOFPErrorMsg, [CONFIG_DISPATCHER, MAIN_DISPATCHER])
+    def openflow_error_handler(self, ev):
+        msg = ev.msg
+        self.logger.error('OpenFlow error from s%d: type=%s code=%s data=%s',
+                          msg.datapath.id, msg.type, msg.code,
+                          bytes(msg.data[:64]).hex() if msg.data else '')
 
     # packet-in
     @set_ev_cls(ofp_event.EventOFPPacketIn, MAIN_DISPATCHER)
@@ -204,8 +227,22 @@ class Track2Controller(app_manager.RyuApp):
         if a.opcode != arp.ARP_REQUEST:
             return
         if a.dst_ip not in self.ip_loc:
-            # target unknown: drop instead of flooding, so no broadcast storm can form in the loops
-            self.logger.info('ARP for unknown %s dropped', a.dst_ip)
+            # Flood only to known host-facing access ports. Inter-switch ports
+            # are excluded, so this is loop-free even in the six-switch mesh.
+            sent = 0
+            for target_dp in list(self.datapaths.values()):
+                for port_no, port in list(getattr(target_dp, 'ports', {}).items()):
+                    if port_no == target_dp.ofproto.OFPP_LOCAL:
+                        continue
+                    if (target_dp.id, port_no) in self.peer:
+                        continue
+                    if target_dp.id == dp.id and port_no == in_port:
+                        continue
+                    self._packet_out(target_dp, target_dp.ofproto.OFPP_CONTROLLER,
+                                     port_no, data=pkt.data)
+                    sent += 1
+            self.logger.debug('Unknown ARP target %s flooded to %d access ports',
+                              a.dst_ip, sent)
             return
         dst_mac = self.ip_mac[a.dst_ip]
         reply = packet.Packet()
@@ -232,18 +269,19 @@ class Track2Controller(app_manager.RyuApp):
         if path is None:
             return
         first_out_port = None
-        for i, sw in enumerate(path):  # install rules along the path
-            if i == len(path) - 1:
-                out_port = dst_port  # last hop: host-facing port
-            else:
-                out_port = self.adj.get((sw, path[i + 1]))
+        # Compute all hops, then install from destination-side egress back
+        # toward ingress so the first packet never outruns downstream rules.
+        hop_rules = []
+        for i, sw in enumerate(path):
+            out_port = dst_port if i == len(path) - 1 else self.adj.get((sw, path[i + 1]))
             if out_port is None:
                 return
-            if first_out_port is None:
-                first_out_port = out_port
             hop = self.datapaths.get(sw)
-            if hop is None:
-                continue
+            if hop is not None:
+                hop_rules.append((hop, out_port))
+            if i == 0:
+                first_out_port = out_port
+        for hop, out_port in reversed(hop_rules):
             match = hop.ofproto_parser.OFPMatch(eth_type=ether_types.ETH_TYPE_IP,
                                                 ipv4_src=ip.src, ipv4_dst=ip.dst)
             self._add_flow(hop, ROUTE_PRIORITY, match,
@@ -280,21 +318,23 @@ class Track2Controller(app_manager.RyuApp):
         if self.round['time'] is None:
             return
         dp = ev.msg.datapath
-        for s in ev.msg.body:
-            if s.priority not in (ROUTE_PRIORITY, MITIGATION_PRIORITY):
-                continue  # ignore table-miss rules
-            src = s.match.get('ipv4_src')
-            dst = s.match.get('ipv4_dst')
+        for stat in ev.msg.body:
+            if stat.priority not in (ROUTE_PRIORITY, MITIGATION_PRIORITY):
+                continue
+            src = stat.match.get('ipv4_src')
+            dst = stat.match.get('ipv4_dst')
             if src is None or dst is None:
                 continue
-            # A blocked source's routing rule at its ingress switch is shadowed by the drop rule,
-            # so its counters are frozen. Read the drop rule instead: it shows the offered attack rate.
-            if s.priority == ROUTE_PRIORITY and \
-                    self.blocked.get(src, {}).get('dpid') == dp.id:
+            # Count each source/destination pair exactly once: at the source
+            # host's ingress switch. Transit-switch counters are not additive.
+            location = self.ip_loc.get(src)
+            if location is None or location[0] != dp.id:
                 continue
-            k = (src, dst)
-            p0, b0 = self.round['flows'].get(k, (0, 0))
-            self.round['flows'][k] = (max(p0, s.packet_count), max(b0, s.byte_count))
+            if stat.priority == ROUTE_PRIORITY and src in self.blocked:
+                continue  # ingress mitigation rule supersedes the route rule
+            key = (src, dst)
+            # There can be only one authoritative matching entry at ingress.
+            self.round['flows'][key] = (stat.packet_count, stat.byte_count)
 
     def _finish_round(self):
         now = self.round['time']
@@ -349,8 +389,12 @@ class Track2Controller(app_manager.RyuApp):
                 'last_seen': now
             }
 
-        # Retain the last observed flow readings for dashboard display.
-        # Detection and mitigation continue to use only self.flow_rates.
+        # Bound display history to avoid unbounded memory growth.
+        cutoff = now - 60.0
+        self.flow_display_cache = {k: v for k, v in self.flow_display_cache.items()
+                                   if v.get('last_seen', 0) >= cutoff}
+        self.feature_display_cache = {k: v for k, v in self.feature_display_cache.items()
+                                      if v.get('last_seen', 0) >= cutoff}
 
     # R1: features
     def _update_features(self, now):
@@ -362,11 +406,9 @@ class Track2Controller(app_manager.RyuApp):
             n = len(entries)
             total_pps = sum(e[1] for e in entries)
             total_bps = sum(e[2] for e in entries)
-            counts = Counter(src for src, _, _ in entries)
-            k = len(counts)
-            # normalized Shannon entropy of the source-IP distribution (0 = one source, 1 = uniform)
-            entropy = (-sum((c / n) * math.log2(c / n) for c in counts.values())
-                       / math.log2(k)) if k > 1 else 0.0
+            # Packet-weighted normalized Shannon entropy. Each source contributes
+            # its measured packet rate, not one vote merely for being present.
+            entropy = normalized_packet_weighted_entropy(pps for _, pps, _ in entries)
             paired = sum(1 for src, _, _ in entries if (dst, src) in self.flow_rates)
             feats[dst] = {
                 'packet_rate': round(total_pps, 2),
@@ -399,8 +441,9 @@ class Track2Controller(app_manager.RyuApp):
         if vec is None:
             self._register_clean(now)  # no traffic toward the victim this round
             return
-        x = [[vec[name] for name in FEATURE_NAMES]]
-        try:       
+        import numpy as np
+        x = np.asarray([[vec[name] for name in FEATURE_NAMES]], dtype=float)
+        try:
             xs = self.scaler.transform(x)
             pred = int(self.model.predict(xs)[0])
             self.logger.info("ML PREDICTION: pred=%s, features=%s", pred, x)
@@ -513,6 +556,7 @@ class Track2Controller(app_manager.RyuApp):
                 instructions=inst
             )
 
+            self.flow_prev.pop((src_ip, VICTIM_IP), None)
             self.blocked[src_ip] = {
                 'dpid': dpid,
                 'meter_id': meter_id
@@ -531,6 +575,7 @@ class Track2Controller(app_manager.RyuApp):
                 instructions=[]
             )
 
+            self.flow_prev.pop((src_ip, VICTIM_IP), None)
             self.blocked[src_ip] = {
                 'dpid': dpid,
                 'meter_id': None
@@ -568,6 +613,7 @@ class Track2Controller(app_manager.RyuApp):
                     dp.send_msg(parser.OFPMeterMod(datapath=dp, command=ofproto.OFPMC_DELETE,
                                                    flags=0, meter_id=info['meter_id']))
             del self.blocked[ip]
+            self.flow_prev.pop((ip, VICTIM_IP), None)
             self.logger.info('Unblocked %s', ip)
 
 
@@ -594,9 +640,10 @@ class Track2REST(ControllerBase):
 
     @route('track', '/links', methods=['GET'])
     def get_links(self, req, **kwargs):
+        edges = sorted(tuple(sorted((a, b))) for a, b in self.app.graph.edges())
         return self._json([{'src': 's%d' % a, 'dst': 's%d' % b,
-                            'utilization': round(u, 4)}
-                           for (a, b), u in self.app.link_util.items()])
+                            'utilization': round(self.app.link_util.get((a, b), 0.0), 4)}
+                           for a, b in edges])
 
     @route('track', '/flows', methods=['GET'])
     def get_flows(self, req, **kwargs):

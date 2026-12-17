@@ -1,0 +1,3 @@
+run_id,phase,monitoring_reference_pps,controller_packet_rate_pps,monitoring_error_percent,detection_delay_seconds,false_positive,baseline_victim_throughput_mbps,mitigated_victim_throughput_mbps,baseline_response_time_ms,mitigated_response_time_ms,controller_cpu_percent,notes
+run01,baseline,,,,,,,,,,,
+run01,mitigated,,,,,,,,,,,

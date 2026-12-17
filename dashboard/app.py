@@ -1,13 +1,13 @@
+import os
 from flask import Flask, render_template, jsonify, request
 import requests
 
 app = Flask(__name__)
 
-# Ryu Controller Address
-CTRL = "http://100.127.129.94:8080"
-
-# Request timeout (seconds)
-REQUEST_TIMEOUT = 5
+# Local all-in-one default; set RYU_CTRL_URL for a separate Ubuntu VM.
+CTRL = os.environ.get("RYU_CTRL_URL", "http://127.0.0.1:8080").rstrip("/")
+REQUEST_TIMEOUT = float(os.environ.get("RYU_TIMEOUT", "2.0"))
+http_session = requests.Session()
 
 
 # ==========================================
@@ -26,7 +26,7 @@ def dashboard():
 def get_controller_data(endpoint):
 
     try:
-        response = requests.get(
+        response = http_session.get(
             f"{CTRL}/{endpoint}",
             timeout=REQUEST_TIMEOUT
         )
@@ -186,7 +186,7 @@ def update_config():
 
     try:
 
-        response = requests.post(
+        response = http_session.post(
             f"{CTRL}/config",
             json=controller_config,
             timeout=REQUEST_TIMEOUT

@@ -59,8 +59,10 @@ function updateOverview(data) {
     const attackActive = Boolean(data.attack.active);
     const blockedSources = Array.isArray(data.blocked_sources) ? data.blocked_sources : [];
 
+    const confidence = Number.isFinite(Number(data.attack.confidence))
+        ? ` (${(Number(data.attack.confidence) * 100).toFixed(0)}%)` : "";
     document.getElementById("network-status").textContent =
-        attackActive ? "Under Attack" : "Normal";
+        attackActive ? `Under Attack${confidence}` : "Normal";
 
     document.getElementById("active-attacks").textContent = attackActive ? "1" : "0";
     document.getElementById("blocked-count").textContent = blockedSources.length;
@@ -85,7 +87,7 @@ function syncMitigationControls(data) {
         (Number(data.rate_limit_pps) > 0 ? "rate_limit" : "drop");
 
     if (mitigationMode) mitigationMode.value = mode;
-    if (rateLimitInput && data.rate_limit_pps !== undefined) {
+    if (rateLimitInput && Number(data.rate_limit_pps) > 0) {
         rateLimitInput.value = data.rate_limit_pps;
     }
     if (rateLimitContainer) {
@@ -373,7 +375,7 @@ function drawTrafficChart() {
 
     const maxObserved = Math.max(...values, 0);
     const hasLiveTraffic = maxObserved > 0;
-    const maxValue = hasLiveTraffic ? maxObserved * 1.2 : 1;
+    const maxValue = hasLiveTraffic ? Math.max(maxObserved * 1.2, 1.0) : 1.0;
 
     const chartWidth = width - padding * 2;
     const chartHeight = height - padding * 2;
@@ -506,12 +508,18 @@ function drawTopology(data) {
     svg.innerHTML = "";
     svg.setAttribute("viewBox", "0 0 900 420");
 
-    const positions = {
-        S1: { x: 450, y: 290 },
-        S2: { x: 450, y: 130 },
-        S3: { x: 180, y: 290 },
-        S4: { x: 720, y: 290 }
+    const switchIds = (data.switches || []).map(normalizeSwitchId);
+    const isGrid6 = switchIds.length >= 6;
+    const positions = isGrid6 ? {
+        S1: { x: 180, y: 130 }, S2: { x: 450, y: 130 }, S3: { x: 720, y: 130 },
+        S4: { x: 180, y: 300 }, S5: { x: 450, y: 300 }, S6: { x: 720, y: 300 }
+    } : {
+        S1: { x: 450, y: 290 }, S2: { x: 450, y: 130 },
+        S3: { x: 180, y: 290 }, S4: { x: 720, y: 290 }
     };
+    switchIds.forEach((id, index) => {
+        if (!positions[id]) positions[id] = { x: 100 + (index % 4) * 220, y: 100 + Math.floor(index / 4) * 170 };
+    });
 
     function normalizeSwitchId(id) {
         return String(id).toUpperCase();
