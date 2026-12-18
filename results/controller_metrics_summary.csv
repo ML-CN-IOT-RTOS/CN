@@ -1,0 +1,4 @@
+,round_no,round_no,victim_packet_rate_pps,victim_packet_rate_pps,victim_bit_rate_bps,victim_bit_rate_bps,flow_count,flow_count,src_ip_entropy,src_ip_entropy,controller_cpu_percent,controller_cpu_percent
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+phase,,,,,,,,,,,,
+baseline,344.5,3.605551275463989,1232.6000000000001,1002.1207972927549,532588.5428571429,432855.3947727688,1.8571428571428572,0.6900655593423543,0.27904285714285715,0.44411997949931975,1.9833333333333334,0.7408021860037124

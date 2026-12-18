@@ -1,0 +1,5 @@
+Dataset: dataset.csv
+Rows: 180
+Selected model: Random Forest
+Selection rule: best repeated-CV F1, with Random Forest preferred if within 0.02.
+Metrics are not independent-test estimates; capture/session IDs are absent.
