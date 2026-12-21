@@ -5,7 +5,7 @@ import requests
 app = Flask(__name__)
 
 # Local all-in-one default; set RYU_CTRL_URL for a separate Ubuntu VM.
-CTRL = os.environ.get("RYU_CTRL_URL", "http://127.0.0.1:8080").rstrip("/")
+CTRL = os.environ.get("RYU_CTRL_URL", "http://100.127.129.94:8080").rstrip("/")
 REQUEST_TIMEOUT = float(os.environ.get("RYU_TIMEOUT", "2.0"))
 http_session = requests.Session()
 
