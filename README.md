@@ -47,7 +47,7 @@ Run all three services on the same Ubuntu VM for the most reliable demonstration
 ```bash
 cd ~/sdn-project
 source venv/bin/activate
-PYTHONUNBUFFERED=1 PYTHONPATH=. ryu-manager --observe-links --ofp-tcp-listen-port 6653 controller/track2_controller.py 2>&1 | tee ~/sdn-project/logs/ryu_server_log
+PYTHONUNBUFFERED=1 PYTHONPATH=. ryu-manager --observe-links --ofp-tcp-listen-port 6653 controller/track2_controller.py 2>&1 | tee ~/sdn-project/logs/ryu_server.log
 ```
 
 **Terminal 2 — Mininet:**
@@ -55,7 +55,7 @@ PYTHONUNBUFFERED=1 PYTHONPATH=. ryu-manager --observe-links --ofp-tcp-listen-por
 ```bash
 cd ~/sdn-project
 source venv/bin/activate
-sudo -E env PATH="$PATH" PYTHONPATH="$PWD" python3 -m topo.track2_topo
+sudo PYTHONPATH=. python3 topo/track2_topo.py
 ```
 
 Wait for `mininet>` and keep the terminal open. Use only normal host connectivity and benign traffic in the demonstration.
