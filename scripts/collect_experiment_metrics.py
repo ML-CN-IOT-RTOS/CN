@@ -40,6 +40,8 @@ def main():
                 continue
         return None
     proc = find_controller_process()
+    if proc:
+        proc.cpu_percent(interval=None)
     end = time.monotonic() + args.duration
     with path.open('a', newline='', encoding='utf-8') as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)

@@ -50,8 +50,8 @@ def main():
             last_round = info['round']
 
             feats = get_json('/features').get(VICTIM_IP)
-            if not feats:
-                print(f"[round {last_round}] No traffic toward {VICTIM_IP}, skipping...")
+            if not feats or feats.get('status') != 'Active':
+                print(f"[round {last_round}] No active traffic toward {VICTIM_IP}, skipping...")
                 continue
 
             row = [feats[name] for name in FEATURE_NAMES] + [args.label, args.attack_type]

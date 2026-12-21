@@ -18,7 +18,7 @@ summary = df.groupby("phase")[numeric_columns].agg(
 summary.to_csv(ROOT / 'results/controller_metrics_summary.csv')
 for metric, label in [('victim_packet_rate_pps','Victim packet rate (pps)'),
                       ('victim_bit_rate_bps','Victim bit rate (bps)'),
-                      ('controller_cpu_percent','Collector process CPU (%)')]:
+                      ('controller_cpu_percent','Ryu controller CPU (%)')]:
     ax = df.boxplot(column=metric, by='phase')
     ax.set_title(label); ax.set_xlabel('Condition'); ax.set_ylabel(label)
     plt.suptitle(''); plt.tight_layout()
