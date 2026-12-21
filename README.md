@@ -56,7 +56,7 @@ PYTHONUNBUFFERED=1 PYTHONPATH=. ryu-manager --observe-links --ofp-tcp-listen-por
 cd ~/sdn-project
 source venv/bin/activate
 sudo PYTHONPATH=. python3 topo/track2_topo.py
-sudo -E env PATH="$PATH" PYTHONPATH="$PWD" python3 -m topo.lab_topo
+sudo env PYTHONPATH="$PWD" /usr/bin/python3 -m topo.lab_topo
 ```
 
 Wait for `mininet>` and keep the terminal open. Use only normal host connectivity and benign traffic in the demonstration.
@@ -82,7 +82,7 @@ Put a labelled CSV at `data/dataset.csv`. Required columns, in this exact order,
 
 ```bash
 source venv/bin/activate
-python ml/train_models.py
+python3 ml/train_models.py
 ```
 
 The trainer validates data, compares Random Forest, Extra Trees, RBF-SVM and KNN with repeated stratified cross-validation, writes `results/model_comparison.csv` and `results/confusion_matrices.png`, and exports the selected classifier and its matching scaler to `controller/`. It prefers Random Forest when its mean F1 is within 0.01 of the best candidate to avoid the RBF-SVM's known far-out extrapolation weakness.
@@ -122,6 +122,9 @@ Ryu: `/topology`, `/links`, `/flows`, `/features`, `/attack`, `/round`, `/config
 
 Include actual Wireshark OpenFlow handshake screenshots, independent repeated-run CSV measurements, baseline/mitigated victim throughput and latency, controller CPU measurements, and a record of the Ubuntu/OVS/Ryu versions used. The report must distinguish implemented code, offline tests, and tests performed in the live Mininet VM.
 
+## Clearing Cache
+sudo mn -c
+sudo pkill -9 -f hping3; sudo pkill -9 -f iperf3; sudo pkill -9 -f ryu-manager
 
 ## C4
 `Terminal 1` Run ryu
@@ -143,21 +146,21 @@ python3 scripts/c4_record.py --summary
 
 ## E2
 **SYN Flood (TCP port 8000):**
-mininet> a1 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
-mininet> a2 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
-mininet> a3 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a1 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a2 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a3 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
 
 a1 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
 a2 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
 a3 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
 **UDP Flood (UDP port 5001):**
-mininet> a1 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
-mininet> a2 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
-mininet> a3 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a1 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a2 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a3 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
 **ICMP Flood:**
-mininet> a1 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
-mininet> a2 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
-mininet> a3 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a1 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a2 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a3 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
 **Stop the Attack Cleanly (After Detection)**
 mininet> a1 pkill hping3; a2 pkill hping3; a3 pkill hping3
 
@@ -180,3 +183,14 @@ mininet> c1 curl -s -o /dev/null -w "%{http_code}\n" http://10.0.0.100:8000/
 **Calrification**
 c1 ping -c 2 10.0.0.100 → 0% packet loss confirms that Ryu discovered the topology and installed routing rules so normal client c1 can reach victim server v1.
 c1 curl ... http://10.0.0.100:8000/ → 200 confirms that the HTTP server you started on v1 is alive and replying to requests.
+
+## E4
+**Initial Set up**
+mininet> v1 python3 -m http.server 8000 > /dev/null 2>&1 &
+mininet> v1 iperf3 -s -D
+
+**Launching and recording**
+ubuntu$ sudo ./venv/bin/python scripts/e4_e5_scripts.py --normal --run01    `Change run01-run05 / --normal / --baseline / --mitigated`
+
+
+

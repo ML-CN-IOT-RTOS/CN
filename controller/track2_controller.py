@@ -17,31 +17,31 @@ from ryu.topology import event as topo_ev
 from controller.feature_math import normalized_packet_weighted_entropy
 
 # configuration
-VICTIM_IP = '10.0.0.100'         # protected server (R5 target)
-POLL_INTERVAL = 5.0              # T: seconds between statistics rounds (C4 allows 2 to 5 s)
-REPLY_WAIT = 0.5                 # time allowed for all switches to answer one round
-LINK_CAPACITY_BPS = 100.0e6      # 100 Mbps switch-to-switch links (TCLink)
+VICTIM_IP = '10.0.0.100'   
+POLL_INTERVAL = 10.0
+REPLY_WAIT = 0.5
+LINK_CAPACITY_BPS = 100.0e6
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(HERE, 'model.pkl')
 SCALER_PATH = os.path.join(HERE, 'scaler.pkl')
 
-DETECTION_ENABLED = True         # master switches; also togglable via POST /config
+DETECTION_ENABLED = True
 MITIGATION_ENABLED = True
-RATE_LIMIT_PPS = 0               # 0 = hard drop rules; >0 = meter rate limiting (R5 option)
-CLEAN_PERIODS_TO_UNBLOCK = 3     # consecutive clean rounds before the block rules are removed
-ATTACK_COVERAGE = 0.95           # block the sources that together carry 95% of attack pps
-MIN_SOURCE_SHARE = 0.05          # never block a source below 5% of victim traffic (protects normal clients)
+RATE_LIMIT_PPS = 0
+CLEAN_PERIODS_TO_UNBLOCK = 3
+ATTACK_COVERAGE = 0.95
+MIN_SOURCE_SHARE = 0.05
 
-ROUTE_PRIORITY = 20              # per-flow routing rules
-ROUTE_COOKIE = 0x545241434B320001  # identifies only this application's route entries
-MITIGATION_PRIORITY = 100        # drop or meter rules (always win over routing)
+ROUTE_PRIORITY = 20
+ROUTE_COOKIE = 0x545241434B320001
+MITIGATION_PRIORITY = 100
 FEATURE_NAMES = [
     'packet_rate', 'byte_rate', 'flow_count',
     'packets_per_flow', 'src_ip_entropy', 'paired_flow_ratio'
 ]
 
 assert REPLY_WAIT < POLL_INTERVAL
-app_manager.require_app('ryu.topology.switches')  # C2: LLDP-based discovery
+app_manager.require_app('ryu.topology.switches')
 
 
 class Track2Controller(app_manager.RyuApp):
@@ -222,11 +222,14 @@ class Track2Controller(app_manager.RyuApp):
         a = pkt.get_protocol(arp.arp)
         if a is None:
             return
-        # learn the sender's location first, even if the request is answered below
-        self.ip_loc[a.src_ip] = (dp.id, in_port)
-        self.ip_mac[a.src_ip] = a.src_mac
+            
+        if (dp.id, in_port) not in self.peer:
+            self.ip_loc[a.src_ip] = (dp.id, in_port)
+            self.ip_mac[a.src_ip] = a.src_mac
+            
         if a.opcode != arp.ARP_REQUEST:
             return
+            
         if a.dst_ip not in self.ip_loc:
             # Flood only to known host-facing access ports. Inter-switch ports
             # are excluded, so this is loop-free even in the six-switch mesh.
@@ -242,9 +245,9 @@ class Track2Controller(app_manager.RyuApp):
                     self._packet_out(target_dp, target_dp.ofproto.OFPP_CONTROLLER,
                                      port_no, data=pkt.data)
                     sent += 1
-            self.logger.debug('Unknown ARP target %s flooded to %d access ports',
-                              a.dst_ip, sent)
+            self.logger.debug('Unknown ARP target %s flooded to %d access ports', a.dst_ip, sent)
             return
+            
         dst_mac = self.ip_mac[a.dst_ip]
         reply = packet.Packet()
         reply.add_protocol(ethernet.ethernet(dst=eth.src, src=dst_mac,
@@ -261,8 +264,11 @@ class Track2Controller(app_manager.RyuApp):
         ip = pkt.get_protocol(ipv4.ipv4)
         if ip is None:
             return
-        self.ip_loc[ip.src] = (dp.id, in_port)  # learn the source location
-        self.ip_mac[ip.src] = eth.src
+            
+        if (dp.id, in_port) not in self.peer:
+            self.ip_loc[ip.src] = (dp.id, in_port)
+            self.ip_mac[ip.src] = eth.src
+        
         if ip.dst not in self.ip_loc:
             return  # destination not located yet
         dst_sw, dst_port = self.ip_loc[ip.dst]

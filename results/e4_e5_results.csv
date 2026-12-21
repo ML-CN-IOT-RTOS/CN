@@ -1,0 +1,16 @@
+run_id,phase,victim_throughput_mbps,response_time_ms,avg_ryu_cpu_percent,mitigation_mode,notes
+run01,normal,50.0,47.75,0.25,drop,partial/congested
+run02,normal,50.0,46.95,0.34,drop,ok
+run03,normal,50.0,65.27,0.47,drop,ok
+run04,normal,50.0,64.61,0.14,drop,ok
+run05,normal,18.8,48.35,0.75,drop,ok
+run01,baseline,50.0,62.27,0.26,off,ok
+run02,baseline,46.33,68.63,0.32,off,partial/congested
+run03,baseline,23.1,120.51,0.21,off,ok
+run04,baseline,50.0,44.07,0.91,off,ok
+run05,baseline,50.0,43.39,0.79,off,ok
+run01,mitigated,46.5,43.09,0.78,drop,ok
+run02,mitigated,15.7,60.5,0.58,drop,ok
+run03,mitigated,27.1,297.75,0.61,drop,ok
+run04,mitigated,48.2,52.73,0.68,drop,ok
+run05,mitigated,47.3,75.59,0.83,drop,ok
