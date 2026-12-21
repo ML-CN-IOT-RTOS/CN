@@ -56,6 +56,7 @@ PYTHONUNBUFFERED=1 PYTHONPATH=. ryu-manager --observe-links --ofp-tcp-listen-por
 cd ~/sdn-project
 source venv/bin/activate
 sudo PYTHONPATH=. python3 topo/track2_topo.py
+sudo -E env PATH="$PATH" PYTHONPATH="$PWD" python3 -m topo.lab_topo
 ```
 
 Wait for `mininet>` and keep the terminal open. Use only normal host connectivity and benign traffic in the demonstration.
@@ -120,3 +121,62 @@ Ryu: `/topology`, `/links`, `/flows`, `/features`, `/attack`, `/round`, `/config
 ## Submission evidence still to collect
 
 Include actual Wireshark OpenFlow handshake screenshots, independent repeated-run CSV measurements, baseline/mitigated victim throughput and latency, controller CPU measurements, and a record of the Ubuntu/OVS/Ryu versions used. The report must distinguish implemented code, offline tests, and tests performed in the live Mininet VM.
+
+
+## C4
+`Terminal 1` Run ryu
+`Terminal 2` Run Mininet: sudo -E env PATH="$PATH" PYTHONPATH="$PWD" python3 -m topo.lab_topo
+`On Terminal 2`
+mininet> pingall
+mininet> h6 iperf3 -s -D
+mininet> h1 iperf3 -c 10.0.0.6 -u -b 20M -t 20   `5 Times`
+mininet> h1 iperf3 -c 10.0.0.6 -u -b 50M -t 20   `5 Times`
+mininet> h1 iperf3 -c 10.0.0.6 -u -b 80M -t 20   `5 Times`
+`On Terminal 3`
+curl -s http://127.0.0.1:8080/links | python3 -m json.tool
+watch -n 2 "curl -s http://127.0.0.1:8080/links | python3 -m json.tool"    `Watch it while running the commands in terminal 2`
+**or**
+python3 scripts/c4_record.py --target 20 --run 1    `record saved at c4_monitoring.csv`
+
+**Final Calculations**
+python3 scripts/c4_record.py --summary
+
+## E2
+**SYN Flood (TCP port 8000):**
+mininet> a1 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+mininet> a2 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+mininet> a3 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+
+a1 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a2 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+a3 hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+**UDP Flood (UDP port 5001):**
+mininet> a1 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+mininet> a2 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+mininet> a3 hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &
+**ICMP Flood:**
+mininet> a1 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
+mininet> a2 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
+mininet> a3 hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &
+**Stop the Attack Cleanly (After Detection)**
+mininet> a1 pkill hping3; a2 pkill hping3; a3 pkill hping3
+
+**Avoiding Manual Delaying**
+`On Terminal 2`
+px import time; f=open("results/scenario_markers.csv","a"); f.write(f"run01,{time.time():.6f}\n"); f.close(); a1.cmd("hping3 -S -p 8000 -i u1000 10.0.0.100 > /dev/null 2>&1 &"); a2.cmd("hping3 --udp -p 5001 -i u1000 10.0.0.100 > /dev/null 2>&1 &"); a3.cmd("hping3 --icmp -i u1000 10.0.0.100 > /dev/null 2>&1 &")
+
+py [h.cmd("pkill hping3") for h in (a1, a2, a3)]
+
+**Final Calculations**
+python3 scripts/detection_time.py --markers results/scenario_markers.csv
+
+## E3
+**Mininet Terminal**
+mininet> v1 python3 -m http.server 8000 &
+mininet> v1 iperf3 -s -D
+mininet> c1 ping -c 2 10.0.0.100
+mininet> c1 curl -s -o /dev/null -w "%{http_code}\n" http://10.0.0.100:8000/
+
+**Calrification**
+c1 ping -c 2 10.0.0.100 → 0% packet loss confirms that Ryu discovered the topology and installed routing rules so normal client c1 can reach victim server v1.
+c1 curl ... http://10.0.0.100:8000/ → 200 confirms that the HTTP server you started on v1 is alive and replying to requests.

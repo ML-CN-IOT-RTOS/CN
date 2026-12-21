@@ -122,11 +122,12 @@ class Track2Controller(app_manager.RyuApp):
             buffer_id=buffer_id if buffer_id is not None else ofproto.OFP_NO_BUFFER,
             in_port=in_port, actions=actions, data=data)
         dp.send_msg(out)
-
+            
     def _path(self, a, b):
-        """Dijkstra path between two switches, or None if they are not connected."""
         try:
-            return nx.shortest_path(self.graph, a, b)
+            return nx.dijkstra_path(
+                self.graph, a, b, weight="weight"
+            )
         except (nx.NetworkXNoPath, nx.NodeNotFound):
             return None
 

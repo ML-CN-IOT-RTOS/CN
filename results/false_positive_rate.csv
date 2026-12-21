@@ -1,0 +1,6 @@
+timestamp_utc,run_id,scenario,duration_sec,delta_rounds,delta_alarms,fpr,fpr_percent,avg_active_pps,avg_active_flows,blocked_sources
+2026-12-21T17:38:21.217216+00:00,run01,mixed_normal,60,12,0,0.0,0.0,101.12,3.0,
+2026-12-21T17:40:33.191850+00:00,run02,mixed_normal,60,11,0,0.0,0.0,325.95,2.0,
+2026-12-21T17:41:59.664340+00:00,run03,mixed_normal,60,12,0,0.0,0.0,1.85,1.42,
+2026-12-21T17:43:52.912740+00:00,run04,mixed_normal,60,12,0,0.0,0.0,125.0,2.17,
+2026-12-21T17:45:43.123409+00:00,run05,mixed_normal,60,12,0,0.0,0.0,151.48,2.64,
