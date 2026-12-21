@@ -1,3 +1,5 @@
 venv/
 __pycache__/
 *.pyc
+controller/__pycache__
+dashboard/__pycache__
