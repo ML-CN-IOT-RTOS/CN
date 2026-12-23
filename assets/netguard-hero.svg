@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 320" width="1100" height="320" role="img" aria-label="NETGUARD SDN-based DDoS Detection and Mitigation Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0d0e"/>
+      <stop offset="50%" stop-color="#101619"/>
+      <stop offset="100%" stop-color="#0b1113"/>
+    </linearGradient>
+
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="50%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#e2f8f0"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+
+    <linearGradient id="scanBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#10b981" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="shieldGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.30"/>
+      <stop offset="60%" stop-color="#10b981" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="cyberGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#1e292b" stroke-width="0.8" stroke-opacity="0.55"/>
+    </pattern>
+
+    <clipPath id="cardClip">
+      <rect x="2" y="2" width="1096" height="316" rx="18"/>
+    </clipPath>
+
+    <style>
+      .font-sans { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      .font-mono { font-family: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace; }
+
+      @keyframes pulseDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+      @keyframes radarWave {
+        0% { r: 44px; opacity: 0.65; stroke-width: 2px; }
+        100% { r: 102px; opacity: 0; stroke-width: 0.5px; }
+      }
+      @keyframes dashFlow {
+        to { stroke-dashoffset: -48; }
+      }
+      @keyframes cardGlow {
+        0%, 100% { stroke-opacity: 0.45; }
+        50% { stroke-opacity: 0.9; }
+      }
+      .live-dot {
+        animation: pulseDot 2s ease-in-out infinite;
+        transform-origin: 291px 49px;
+      }
+      .wave-flow {
+        stroke-dasharray: 6 6;
+        animation: dashFlow 2.2s linear infinite;
+      }
+      .shield-border {
+        animation: cardGlow 3.2s ease-in-out infinite;
+      }
+    </style>
+  </defs>
+
+  <!-- Outer Card -->
+  <g clip-path="url(#cardClip)">
+    <rect x="2" y="2" width="1096" height="316" rx="18" fill="url(#bgGrad)"/>
+    <rect x="2" y="2" width="1096" height="316" fill="url(#cyberGrid)"/>
+
+    <!-- Ambient Glows -->
+    <circle cx="142" cy="160" r="145" fill="url(#shieldGlow)"/>
+    <circle cx="965" cy="70" r="130" fill="url(#shieldGlow)" opacity="0.55"/>
+
+    <!-- Subtle Vertical Sweep Beam -->
+    <rect x="0" y="-80" width="1100" height="70" fill="url(#scanBeam)">
+      <animate attributeName="y" values="-80;340;-80" dur="9s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+  <rect x="2" y="2" width="1096" height="316" rx="18" fill="none" stroke="#243331" stroke-width="1.5"/>
+
+  <!-- Left Emblem: Animated Radar & Cyber Shield -->
+  <g transform="translate(142, 160)">
+    <!-- Expanding Radar Ripples -->
+    <circle cx="0" cy="0" r="48" fill="none" stroke="#10b981" stroke-width="1.6">
+      <animate attributeName="r" values="46;104" dur="3.4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.65;0" dur="3.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="0" cy="0" r="48" fill="none" stroke="#2dd4bf" stroke-width="1.4">
+      <animate attributeName="r" values="46;104" dur="3.4s" begin="1.7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.55;0" dur="3.4s" begin="1.7s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Rotating Dashed Orbit Ring -->
+    <g>
+      <circle cx="0" cy="0" r="82" fill="none" stroke="#1f3a35" stroke-width="1.5" stroke-dasharray="10 7"/>
+      <circle cx="0" cy="-82" r="3.5" fill="#10b981"/>
+      <circle cx="0" cy="82" r="3.5" fill="#2dd4bf"/>
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="18s" repeatCount="indefinite"/>
+    </g>
+
+    <!-- Inner Ring -->
+    <circle cx="0" cy="0" r="64" fill="#0f1719" fill-opacity="0.85" stroke="#1f3530" stroke-width="1.5"/>
+
+    <!-- Shield Vector -->
+    <path d="M 0 -44 L 36 -28 L 36 4 C 36 27 20 43 0 51 C -20 43 -36 27 -36 4 L -36 -28 Z"
+          fill="#112220" stroke="url(#emeraldGrad)" stroke-width="2.6" class="shield-border"/>
+    <path d="M 0 -35 L 27 -22 L 27 3 C 27 21 14 34 0 41 C -14 34 -27 21 -27 3 L -27 -22 Z"
+          fill="#0c1716" stroke="#10b981" stroke-opacity="0.35" stroke-width="1"/>
+
+    <!-- SDN Graph Nodes inside Shield -->
+    <line x1="0" y1="-16" x2="-14" y2="6" stroke="#2dd4bf" stroke-width="1.8"/>
+    <line x1="0" y1="-16" x2="14" y2="6" stroke="#2dd4bf" stroke-width="1.8"/>
+    <line x1="-14" y1="6" x2="14" y2="6" stroke="#10b981" stroke-width="1.8"/>
+    <line x1="0" y1="-16" x2="0" y2="21" stroke="#10b981" stroke-width="1.8"/>
+
+    <circle cx="0" cy="-16" r="5" fill="#34d399"/>
+    <circle cx="-14" cy="6" r="4" fill="#2dd4bf"/>
+    <circle cx="14" cy="6" r="4" fill="#2dd4bf"/>
+    <circle cx="0" cy="21" r="4.5" fill="#10b981">
+      <animate attributeName="r" values="4;6;4" dur="2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Status Pill -->
+  <rect x="275" y="34" width="386" height="30" rx="15" fill="#11211e" stroke="#1d4038" stroke-width="1.2"/>
+  <circle cx="293" cy="49" r="4.5" fill="#10b981" class="live-dot"/>
+  <text x="307" y="53" class="font-mono" font-size="11.5" font-weight="600" fill="#34d399" letter-spacing="0.8">
+    SYSTEM ARMED  •  OPENFLOW 1.3  •  ML SDN DEFENSE
+  </text>
+
+  <!-- Main Title & Track Badge -->
+  <text x="273" y="114" class="font-sans" font-size="50" font-weight="800" fill="url(#titleGrad)" letter-spacing="2.5">
+    NETGUARD
+  </text>
+  <rect x="575" y="83" width="106" height="26" rx="6" fill="#152523" stroke="#2dd4bf" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="628" y="100" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="700" fill="#2dd4bf">
+    TRACK 2 SDN
+  </text>
+
+  <!-- Subtitle -->
+  <text x="275" y="147" class="font-sans" font-size="16" font-weight="500" fill="#cbd5d1">
+    Real-Time DDoS Detection &amp; Automated Edge Mitigation with Ryu, OVS &amp; Scikit-Learn
+  </text>
+  <text x="275" y="171" class="font-mono" font-size="12" fill="#8b9895">
+    Mininet  •  Open vSwitch  •  Ryu Controller  •  6-Feature Random Forest  •  Live Flask Dashboard
+  </text>
+
+  <!-- Top-Right Mini Live Telemetry Monitor -->
+  <g transform="translate(835, 30)">
+    <rect x="0" y="0" width="232" height="100" rx="12" fill="#121719" fill-opacity="0.92" stroke="#243135" stroke-width="1.2"/>
+    <text x="14" y="21" class="font-mono" font-size="10.5" font-weight="700" fill="#8b9895" letter-spacing="0.6">
+      VICTIM TELEMETRY (10.0.0.100)
+    </text>
+    <circle cx="214" cy="17" r="3.8" fill="#10b981">
+      <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Grid lines inside mini monitor -->
+    <line x1="14" y1="42" x2="218" y2="42" stroke="#1e272a" stroke-width="1"/>
+    <line x1="14" y1="66" x2="218" y2="66" stroke="#1e272a" stroke-width="1"/>
+
+    <!-- Attack spike (red, mitigated) + Recovered steady throughput (emerald) -->
+    <path d="M 14 70 L 48 69 L 62 68 L 74 30 L 84 36 L 94 28 L 106 67 L 145 68 L 185 67 L 218 68"
+          fill="none" stroke="#10b981" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M 66 66 L 74 30 L 84 36 L 94 28 L 103 65"
+          fill="none" stroke="#f87171" stroke-width="2.4" stroke-linejoin="round"/>
+
+    <!-- Moving scan dot on waveform -->
+    <circle r="3.5" fill="#34d399">
+      <animateMotion dur="4.2s" repeatCount="indefinite"
+        path="M 14 70 L 48 69 L 62 68 L 74 30 L 84 36 L 94 28 L 106 67 L 145 68 L 185 67 L 218 68"/>
+    </circle>
+
+    <text x="14" y="89" class="font-mono" font-size="10" fill="#f87171">Flood Spike</text>
+    <text x="108" y="89" class="font-mono" font-size="10" fill="#34d399">→ Edge Drop (50 Mbps OK)</text>
+  </g>
+
+  <!-- Bottom 4 KPI Metric Cards -->
+  <!-- Card 1 -->
+  <g transform="translate(275, 196)">
+    <rect x="0" y="0" width="186" height="90" rx="12" fill="#13191b" stroke="#233133" stroke-width="1.2"/>
+    <rect x="0" y="0" width="4" height="90" rx="2" fill="#10b981"/>
+    <text x="16" y="25" class="font-mono" font-size="11" fill="#8b9895">ML CLASSIFIER F1</text>
+    <text x="16" y="56" class="font-sans" font-size="26" font-weight="800" fill="#34d399">98.89%</text>
+    <text x="16" y="76" class="font-mono" font-size="10.5" fill="#cbd5d1">Random Forest • 0% FPR</text>
+  </g>
+
+  <!-- Card 2 -->
+  <g transform="translate(477, 196)">
+    <rect x="0" y="0" width="186" height="90" rx="12" fill="#13191b" stroke="#233133" stroke-width="1.2"/>
+    <rect x="0" y="0" width="4" height="90" rx="2" fill="#2dd4bf"/>
+    <text x="16" y="25" class="font-mono" font-size="11" fill="#8b9895">DETECTION DELAY</text>
+    <text x="16" y="56" class="font-sans" font-size="26" font-weight="800" fill="#2dd4bf">7.41 s</text>
+    <text x="16" y="76" class="font-mono" font-size="10.5" fill="#cbd5d1">±1.92s across 5 lab runs</text>
+  </g>
+
+  <!-- Card 3 -->
+  <g transform="translate(679, 196)">
+    <rect x="0" y="0" width="186" height="90" rx="12" fill="#13191b" stroke="#233133" stroke-width="1.2"/>
+    <rect x="0" y="0" width="4" height="90" rx="2" fill="#34d399"/>
+    <text x="16" y="25" class="font-mono" font-size="11" fill="#8b9895">MITIGATED GOODPUT</text>
+    <text x="16" y="56" class="font-sans" font-size="26" font-weight="800" fill="#f1f5f4">50.04 <tspan font-size="14" fill="#34d399">Mbps</tspan></text>
+    <text x="16" y="76" class="font-mono" font-size="10.5" fill="#cbd5d1">vs 0.93 Mbps unmitigated</text>
+  </g>
+
+  <!-- Card 4 -->
+  <g transform="translate(881, 196)">
+    <rect x="0" y="0" width="186" height="90" rx="12" fill="#13191b" stroke="#233133" stroke-width="1.2"/>
+    <rect x="0" y="0" width="4" height="90" rx="2" fill="#fbbf24"/>
+    <text x="16" y="25" class="font-mono" font-size="11" fill="#8b9895">RYU CPU OVERHEAD</text>
+    <text x="16" y="56" class="font-sans" font-size="26" font-weight="800" fill="#fbbf24">&lt; 0.5%</text>
+    <text x="16" y="76" class="font-mono" font-size="10.5" fill="#cbd5d1">0.16% avg during drop</text>
+  </g>
+</svg>

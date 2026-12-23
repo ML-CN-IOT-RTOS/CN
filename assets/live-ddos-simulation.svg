@@ -1,0 +1,331 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 570" width="1100" height="570" role="img" aria-label="Animated SDN DDoS Detection and Ingress Mitigation Simulation">
+  <defs>
+    <linearGradient id="simBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0e10"/>
+      <stop offset="100%" stop-color="#111619"/>
+    </linearGradient>
+
+    <linearGradient id="ctrlBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#132221"/>
+      <stop offset="100%" stop-color="#11191c"/>
+    </linearGradient>
+
+    <pattern id="simGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1b2427" stroke-width="0.8"/>
+    </pattern>
+
+    <filter id="glowGreen" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="glowRed" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <style>
+      .sans { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace; }
+
+      @keyframes dashMove {
+        to { stroke-dashoffset: -24; }
+      }
+      @keyframes shieldPulse {
+        0%, 100% { stroke-opacity: 0.95; fill-opacity: 0.22; }
+        50% { stroke-opacity: 0.45; fill-opacity: 0.08; }
+      }
+      .of-channel {
+        stroke-dasharray: 5 5;
+        animation: dashMove 1.6s linear infinite;
+      }
+      .drop-shield {
+        animation: shieldPulse 1.5s ease-in-out infinite;
+      }
+    </style>
+  </defs>
+
+  <!-- Background Card -->
+  <rect x="2" y="2" width="1096" height="566" rx="18" fill="url(#simBg)" stroke="#243134" stroke-width="1.5"/>
+  <rect x="4" y="54" width="1092" height="512" rx="16" fill="url(#simGrid)" opacity="0.7"/>
+
+  <!-- Top Header Bar -->
+  <rect x="2" y="2" width="1096" height="52" rx="18" fill="#14191c"/>
+  <line x1="2" y1="54" x2="1098" y2="54" stroke="#243134" stroke-width="1.2"/>
+  <circle cx="28" cy="28" r="5" fill="#10b981">
+    <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
+  <text x="43" y="33" class="sans" font-size="14.5" font-weight="700" fill="#f1f5f4">
+    Live Closed-Loop SDN Architecture &amp; Edge DDoS Mitigation (Track2Topo)
+  </text>
+
+  <!-- Legend in Header -->
+  <g transform="translate(555, 19)" class="mono" font-size="11">
+    <circle cx="0" cy="9" r="4.5" fill="#34d399"/>
+    <text x="10" y="13" fill="#cbd5d1">Benign Flow</text>
+
+    <circle cx="110" cy="9" r="4.5" fill="#f87171"/>
+    <text x="120" y="13" fill="#cbd5d1">DDoS Flood</text>
+
+    <line x1="215" y1="9" x2="237" y2="9" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="244" y="13" fill="#cbd5d1">OpenFlow 1.3</text>
+
+    <rect x="348" y="2" width="14" height="14" rx="3" fill="#f87171" fill-opacity="0.25" stroke="#f87171" stroke-width="1.4"/>
+    <text x="368" y="13" fill="#fca5a5">Prio-100 Edge Drop</text>
+  </g>
+
+  <!-- Plane Divider Label -->
+  <text x="28" y="77" class="mono" font-size="10.5" font-weight="700" fill="#6d7f7d" letter-spacing="1.1">
+    CONTROL &amp; APPLICATION PLANE
+  </text>
+  <line x1="28" y1="226" x2="1072" y2="226" stroke="#223033" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <text x="28" y="246" class="mono" font-size="10.5" font-weight="700" fill="#6d7f7d" letter-spacing="1.1">
+    DATA PLANE — MININET HOSTS &amp; OPEN VSWITCH (100 Mbps, 2ms LINKS)
+  </text>
+
+  <!-- ==================== TOP TIER: OFFLINE ML, RYU CONTROLLER, FLASK DASHBOARD ==================== -->
+
+  <!-- Left: Offline ML Pipeline -->
+  <g transform="translate(32, 92)">
+    <rect x="0" y="0" width="236" height="114" rx="12" fill="#13181b" stroke="#263236" stroke-width="1.3"/>
+    <text x="16" y="24" class="sans" font-size="13" font-weight="700" fill="#cbd5d1">Offline ML Training</text>
+    <text x="16" y="42" class="mono" font-size="10.5" fill="#8b9895">ml/train_models.py</text>
+
+    <rect x="14" y="54" width="208" height="22" rx="5" fill="#182024" stroke="#2c3a3f"/>
+    <text x="118" y="69" text-anchor="middle" class="mono" font-size="10.5" fill="#cbd5d1">data/dataset.csv (180 rows)</text>
+
+    <rect x="14" y="82" width="208" height="22" rx="5" fill="#122622" stroke="#1d4d42"/>
+    <text x="118" y="97" text-anchor="middle" class="mono" font-size="10.5" fill="#34d399">model.pkl + scaler.pkl</text>
+  </g>
+
+  <!-- Arrow Offline ML -> Ryu -->
+  <path d="M 268 149 L 332 149" fill="none" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 4"/>
+  <polygon points="334,149 326,144 326,154" fill="#10b981"/>
+  <text x="300" y="141" text-anchor="middle" class="mono" font-size="9.5" fill="#34d399">joblib</text>
+
+  <!-- Center: Ryu SDN Controller -->
+  <g transform="translate(338, 86)">
+    <rect x="0" y="0" width="424" height="124" rx="14" fill="url(#ctrlBg)" stroke="#10b981" stroke-width="1.6"/>
+    <text x="18" y="25" class="sans" font-size="14" font-weight="700" fill="#34d399">
+      Ryu SDN Controller
+    </text>
+    <text x="165" y="25" class="mono" font-size="11" fill="#8b9895">
+      OpenFlow 1.3 (:6653) • WSGI REST (:8080)
+    </text>
+
+    <!-- Sub-module 1 -->
+    <rect x="16" y="42" width="120" height="66" rx="8" fill="#0f1719" stroke="#263b39" stroke-width="1.2"/>
+    <text x="76" y="63" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#e2e8f0">Topology &amp; Poll</text>
+    <text x="76" y="80" text-anchor="middle" class="mono" font-size="10" fill="#2dd4bf">LLDP + Dijkstra</text>
+    <text x="76" y="96" text-anchor="middle" class="mono" font-size="10" fill="#8b9895">10s Stats Round</text>
+
+    <!-- Arrow 1->2 -->
+    <line x1="138" y1="75" x2="150" y2="75" stroke="#2dd4bf" stroke-width="1.6"/>
+    <polygon points="152,75 146,71 146,79" fill="#2dd4bf"/>
+
+    <!-- Sub-module 2 -->
+    <rect x="154" y="42" width="118" height="66" rx="8" fill="#0f1719" stroke="#263b39" stroke-width="1.2"/>
+    <text x="213" y="63" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#e2e8f0">6-Feature Vec</text>
+    <text x="213" y="80" text-anchor="middle" class="mono" font-size="10" fill="#cbd5d1">PPS • bps • Flows</text>
+    <text x="213" y="96" text-anchor="middle" class="mono" font-size="10" fill="#cbd5d1">Entropy • Paired</text>
+
+    <!-- Arrow 2->3 -->
+    <line x1="274" y1="75" x2="286" y2="75" stroke="#10b981" stroke-width="1.6"/>
+    <polygon points="288,75 282,71 282,79" fill="#10b981"/>
+
+    <!-- Sub-module 3 -->
+    <rect x="290" y="42" width="118" height="66" rx="8" fill="#112420" stroke="#10b981" stroke-width="1.4"/>
+    <text x="349" y="63" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#34d399">Random Forest</text>
+    <text x="349" y="80" text-anchor="middle" class="mono" font-size="10" fill="#fbbf24">Share ≥ 5% Attr</text>
+    <text x="349" y="96" text-anchor="middle" class="mono" font-size="10" fill="#f87171">Edge FlowMod</text>
+  </g>
+
+  <!-- Arrow Ryu <-> Flask Dashboard -->
+  <path id="restPath" d="M 762 148 L 830 148" fill="none" stroke="#2dd4bf" stroke-width="1.8" class="of-channel"/>
+  <polygon points="832,148 824,143 824,153" fill="#2dd4bf"/>
+  <text x="797" y="139" text-anchor="middle" class="mono" font-size="9.5" fill="#2dd4bf">REST /api/*</text>
+  <circle r="3" fill="#34d399">
+    <animateMotion dur="1.8s" repeatCount="indefinite" path="M 762 148 L 830 148"/>
+  </circle>
+
+  <!-- Right: Flask Proxy & NETGUARD UI -->
+  <g transform="translate(834, 92)">
+    <rect x="0" y="0" width="234" height="114" rx="12" fill="#13181b" stroke="#263236" stroke-width="1.3"/>
+    <text x="16" y="24" class="sans" font-size="13" font-weight="700" fill="#f1f5f4">NETGUARD Dashboard</text>
+    <text x="16" y="42" class="mono" font-size="10.5" fill="#8b9895">Flask Proxy (:5000)</text>
+
+    <rect x="14" y="53" width="206" height="22" rx="5" fill="#281619" stroke="#7f1d1d"/>
+    <text x="24" y="68" class="mono" font-size="10" fill="#fca5a5">ALERT: Blocked a1, a2, a3</text>
+
+    <rect x="14" y="81" width="206" height="22" rx="5" fill="#122622" stroke="#14532d"/>
+    <text x="24" y="96" class="mono" font-size="10" fill="#34d399">Mode: Drop / Meter • Live</text>
+  </g>
+
+
+  <!-- ==================== OPENFLOW SOUTHBOUND CHANNELS ==================== -->
+  <!-- Ryu to s3 -->
+  <path d="M 440 210 L 365 286" fill="none" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="1.4" class="of-channel"/>
+  <!-- Ryu to s4 (Enforcement channel!) -->
+  <path id="enforcePath" d="M 475 210 L 372 422" fill="none" stroke="#f87171" stroke-opacity="0.7" stroke-width="1.8" class="of-channel"/>
+  <!-- Ryu to s1 -->
+  <path id="statsPath1" d="M 550 210 L 565 352" fill="none" stroke="#2dd4bf" stroke-opacity="0.5" stroke-width="1.5" class="of-channel"/>
+  <!-- Ryu to s2 -->
+  <path id="statsPath2" d="M 655 210 L 760 352" fill="none" stroke="#2dd4bf" stroke-opacity="0.5" stroke-width="1.5" class="of-channel"/>
+
+  <!-- Animated Telemetry Pulses going UP to Ryu -->
+  <circle r="3.2" fill="#2dd4bf">
+    <animateMotion dur="2.4s" repeatCount="indefinite" path="M 760 352 L 655 210"/>
+  </circle>
+  <circle r="3.2" fill="#2dd4bf">
+    <animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M 565 352 L 550 210"/>
+  </circle>
+
+  <!-- Animated OpenFlow FlowMod Enforcement Pulses going DOWN from Ryu to s4 -->
+  <circle r="4" fill="#fbbf24" filter="url(#glowRed)">
+    <animateMotion dur="1.7s" repeatCount="indefinite" path="M 475 210 L 372 422"/>
+  </circle>
+  <rect x="383" y="295" width="128" height="20" rx="4" fill="#261618" stroke="#f87171" stroke-width="1"/>
+  <text x="447" y="309" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#fca5a5">
+    OFPFlowMod prio=100
+  </text>
+
+
+  <!-- ==================== DATA PLANE LINKS ==================== -->
+  <!-- Normal clients -> s3 -> s1 -> s2 -> v1 -->
+  <line x1="205" y1="316" x2="322" y2="316" stroke="#1f4e43" stroke-width="3.5"/>
+  <line x1="398" y1="316" x2="527" y2="380" stroke="#1f4e43" stroke-width="3.5"/>
+  <line x1="603" y1="384" x2="722" y2="384" stroke="#1f4e43" stroke-width="3.5"/>
+  <line x1="798" y1="384" x2="882" y2="384" stroke="#1f4e43" stroke-width="3.5"/>
+
+  <!-- Attackers -> s4 (flooded ingress link) -->
+  <line x1="205" y1="454" x2="322" y2="454" stroke="#692329" stroke-width="3.5"/>
+
+  <!-- s4 -> s1 (Protected clean link - flood blocked at s4!) -->
+  <line x1="398" y1="454" x2="527" y2="390" stroke="#2c373b" stroke-width="3" stroke-dasharray="6 5"/>
+  <text x="480" y="444" text-anchor="middle" class="mono" font-size="9.5" fill="#34d399">
+    0 Flood Packets Passed
+  </text>
+
+  <!-- ==================== ANIMATED PACKETS ==================== -->
+  <!-- Benign Green Packets: c1..c4 -> s3 -> s1 -> s2 -> v1 -->
+  <g filter="url(#glowGreen)">
+    <circle r="5.5" fill="#34d399">
+      <animateMotion dur="3.6s" begin="0s" repeatCount="indefinite"
+        path="M 205 316 L 360 316 L 565 384 L 760 384 L 882 384"/>
+    </circle>
+    <circle r="5.5" fill="#34d399">
+      <animateMotion dur="3.6s" begin="1.2s" repeatCount="indefinite"
+        path="M 205 316 L 360 316 L 565 384 L 760 384 L 882 384"/>
+    </circle>
+    <circle r="5.5" fill="#34d399">
+      <animateMotion dur="3.6s" begin="2.4s" repeatCount="indefinite"
+        path="M 205 316 L 360 316 L 565 384 L 760 384 L 882 384"/>
+    </circle>
+  </g>
+
+  <!-- DDoS Flood Red Packets: a1..a3 -> s4 (Intercepted & Dropped at Ingress Switch s4!) -->
+  <g filter="url(#glowRed)">
+    <circle r="5" fill="#f87171">
+      <animateMotion dur="1.05s" begin="0s" repeatCount="indefinite" path="M 205 454 L 314 454"/>
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur="1.05s" begin="0s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="5" fill="#ef4444">
+      <animateMotion dur="1.05s" begin="0.26s" repeatCount="indefinite" path="M 205 454 L 314 454"/>
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur="1.05s" begin="0.26s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="5" fill="#f87171">
+      <animateMotion dur="1.05s" begin="0.52s" repeatCount="indefinite" path="M 205 454 L 314 454"/>
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur="1.05s" begin="0.52s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="5" fill="#ef4444">
+      <animateMotion dur="1.05s" begin="0.78s" repeatCount="indefinite" path="M 205 454 L 314 454"/>
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur="1.05s" begin="0.78s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Impact Drop Dissolve Ring at s4 Ingress -->
+  <circle cx="315" cy="454" r="6" fill="none" stroke="#f87171" stroke-width="2">
+    <animate attributeName="r" values="4;16" dur="0.52s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;0" dur="0.52s" repeatCount="indefinite"/>
+  </circle>
+
+
+  <!-- ==================== DATA PLANE NODES ==================== -->
+
+  <!-- Normal Clients c1-c4 -->
+  <g transform="translate(32, 270)">
+    <rect x="0" y="0" width="173" height="92" rx="12" fill="#131d1c" stroke="#1f4e43" stroke-width="1.5"/>
+    <text x="16" y="24" class="sans" font-size="13" font-weight="700" fill="#34d399">Normal Clients (c1–c4)</text>
+    <text x="16" y="44" class="mono" font-size="11" fill="#cbd5d1">10.0.0.1 – 10.0.0.4</text>
+    <text x="16" y="63" class="mono" font-size="10" fill="#8b9895">HTTP GET + iperf3 Traffic</text>
+    <text x="16" y="80" class="mono" font-size="10" fill="#34d399">● Uninterrupted Service</text>
+  </g>
+
+  <!-- Attacker Hosts a1-a3 -->
+  <g transform="translate(32, 408)">
+    <rect x="0" y="0" width="173" height="92" rx="12" fill="#1f1315" stroke="#7f1d1d" stroke-width="1.5"/>
+    <text x="16" y="24" class="sans" font-size="13" font-weight="700" fill="#f87171">Attack Hosts (a1–a3)</text>
+    <text x="16" y="44" class="mono" font-size="11" fill="#cbd5d1">10.0.0.11 – 10.0.0.13</text>
+    <text x="16" y="63" class="mono" font-size="10" fill="#fca5a5">SYN / UDP / ICMP Flood</text>
+    <text x="16" y="80" class="mono" font-size="10" fill="#f87171">▲ High PPS • High Entropy</text>
+  </g>
+
+  <!-- Switch s3 (Normal Ingress) -->
+  <g transform="translate(322, 286)">
+    <rect x="0" y="0" width="76" height="60" rx="12" fill="#0f2926" stroke="#2dd4bf" stroke-width="1.8"/>
+    <text x="38" y="27" text-anchor="middle" class="sans" font-size="15" font-weight="800" fill="#ffffff">s3</text>
+    <text x="38" y="45" text-anchor="middle" class="mono" font-size="9.5" fill="#2dd4bf">Ingress OVS</text>
+  </g>
+
+  <!-- Switch s4 (Attacker Ingress + Edge Shield!) -->
+  <g transform="translate(322, 424)">
+    <!-- Pulsing Shield Halo -->
+    <rect x="-8" y="-8" width="92" height="76" rx="16" fill="#f87171" stroke="#f87171" stroke-width="2" class="drop-shield"/>
+    <rect x="0" y="0" width="76" height="60" rx="12" fill="#231417" stroke="#f87171" stroke-width="2"/>
+    <text x="38" y="25" text-anchor="middle" class="sans" font-size="15" font-weight="800" fill="#ffffff">s4</text>
+    <text x="38" y="42" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#fca5a5">EDGE DROP</text>
+    <text x="38" y="54" text-anchor="middle" class="mono" font-size="8.5" fill="#fbbf24">or Meter PPS</text>
+  </g>
+
+  <!-- Switch s1 (Core OVS) -->
+  <g transform="translate(527, 354)">
+    <rect x="0" y="0" width="76" height="60" rx="12" fill="#0f2926" stroke="#2dd4bf" stroke-width="1.8"/>
+    <text x="38" y="27" text-anchor="middle" class="sans" font-size="15" font-weight="800" fill="#ffffff">s1</text>
+    <text x="38" y="45" text-anchor="middle" class="mono" font-size="9.5" fill="#2dd4bf">Core Switch</text>
+  </g>
+
+  <!-- Switch s2 (Victim Access OVS) -->
+  <g transform="translate(722, 354)">
+    <rect x="0" y="0" width="76" height="60" rx="12" fill="#0f2926" stroke="#2dd4bf" stroke-width="1.8"/>
+    <text x="38" y="27" text-anchor="middle" class="sans" font-size="15" font-weight="800" fill="#ffffff">s2</text>
+    <text x="38" y="45" text-anchor="middle" class="mono" font-size="9.5" fill="#2dd4bf">Victim OVS</text>
+  </g>
+
+  <!-- Victim Server v1 -->
+  <g transform="translate(882, 336)">
+    <rect x="0" y="0" width="186" height="96" rx="12" fill="#12211e" stroke="#10b981" stroke-width="1.8"/>
+    <text x="16" y="25" class="sans" font-size="14" font-weight="800" fill="#ffffff">Victim Server (v1)</text>
+    <text x="16" y="44" class="mono" font-size="11.5" font-weight="700" fill="#2dd4bf">10.0.0.100</text>
+    <text x="16" y="63" class="mono" font-size="10" fill="#cbd5d1">HTTP :8000 • iperf3 :5201</text>
+    <rect x="14" y="71" width="158" height="18" rx="4" fill="#0d2e24"/>
+    <text x="93" y="84" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#34d399">
+      ✓ 50.0 Mbps • HTTP 200 OK
+    </text>
+  </g>
+
+  <!-- Bottom Lifecycle Pipeline Strip -->
+  <rect x="28" y="518" width="1044" height="34" rx="8" fill="#141a1d" stroke="#233034" stroke-width="1"/>
+  <text x="550" y="539" text-anchor="middle" class="mono" font-size="11" fill="#cbd5d1">
+    <tspan fill="#2dd4bf" font-weight="700">[1. Poll Stats 10s]</tspan> ──▶
+    <tspan fill="#e2e8f0">[2. Extract 6 Flow Features]</tspan> ──▶
+    <tspan fill="#34d399" font-weight="700">[3. RF Predict Attack]</tspan> ──▶
+    <tspan fill="#f87171" font-weight="700">[4. Block Top 95% @ Ingress s4]</tspan> ──▶
+    <tspan fill="#fbbf24">[5. Auto-Unblock after 3 Clean Rounds]</tspan>
+  </text>
+</svg>
